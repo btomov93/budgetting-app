@@ -154,13 +154,16 @@ def analytics(db, user_id, start, end):
         else:
             expense += t.amount
             categories[t.category_id] = categories.get(t.category_id, ZERO) + t.amount
-    names = dict(db.execute(select(Category.id, Category.name).where(Category.user_id == user_id)).all())
+    names = {c.id: c for c in db.scalars(select(Category).where(Category.user_id == user_id))}
     return {
         "income": money(income),
         "expenses": money(expense),
         "savings": money(income - expense),
         "savings_rate": money((income - expense) / income * 100 if income else ZERO),
-        "categories": [{"name": names[k], "amount": money(v)} for k, v in categories.items()],
+        "categories": [
+            {"name": names[k].name, "system_key": names[k].system_key, "amount": money(v)}
+            for k, v in categories.items()
+        ],
         "months": [
             {"month": k, **{name: money(v) for name, v in values.items()}} for k, values in months.items()
         ],

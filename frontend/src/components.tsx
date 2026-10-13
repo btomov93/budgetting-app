@@ -1,3 +1,10 @@
+import {
+  tr,
+  useLanguage,
+  locale,
+  categoryName,
+  localizedDecimal,
+} from "./i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   X,
@@ -26,8 +33,9 @@ import type { Budget, Category, Report, Transaction, Account } from "./types";
 import { currency } from "./api";
 
 export function Loading() {
+  useLanguage();
   return (
-    <div role="status" aria-label="Loading" className="skeletons">
+    <div role="status" aria-label={tr("Loading")} className="skeletons">
       {[1, 2, 3].map((n) => (
         <div className="skeleton" key={n} />
       ))}
@@ -35,9 +43,10 @@ export function Loading() {
   );
 }
 export function ErrorBox({ error }: { error: unknown }) {
+  useLanguage();
   return error ? (
     <div role="alert" className="error">
-      {error instanceof Error ? error.message : "Something went wrong."}
+      {error instanceof Error ? tr(error.message) : tr("Something went wrong.")}
     </div>
   ) : null;
 }
@@ -48,12 +57,13 @@ export function Empty({
   title: string;
   children?: ReactNode;
 }) {
+  useLanguage();
   return (
     <div className="empty">
       <Wallet size={30} />
       <h3>{title}</h3>
       <p>
-        {children || "Your financial picture starts with your first entry."}
+        {children || tr("Your financial picture starts with your first entry.")}
       </p>
     </div>
   );
@@ -65,6 +75,7 @@ export function Field({
   label: string;
   children: ReactNode;
 }) {
+  useLanguage();
   return (
     <label className="field">
       <span>{label}</span>
@@ -81,6 +92,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -94,7 +106,7 @@ export function Modal({
         <button
           className="icon-button"
           type="button"
-          aria-label="Close dialog"
+          aria-label={tr("Close dialog")}
           onClick={onClose}
         >
           <X size={20} />
@@ -115,6 +127,7 @@ export function Stat({
   note: string;
   positive?: boolean;
 }) {
+  useLanguage();
   return (
     <article className="stat">
       <div className="stat-label">
@@ -135,14 +148,15 @@ export function BudgetBars({
   budgets: Budget[];
   categories: Category[];
 }) {
+  useLanguage();
   return budgets.length ? (
     <div className="budget-list">
       {budgets.map((b) => (
         <div key={b.id}>
           <div className="row">
             <strong>
-              {categories.find((c) => c.id === b.category_id)?.name ||
-                "Overall monthly budget"}
+              {categoryName(categories.find((c) => c.id === b.category_id)) ||
+                tr("Overall monthly budget")}
             </strong>
             <span>
               {currency(b.spent)} <small>/ {currency(b.amount)}</small>
@@ -163,19 +177,21 @@ export function BudgetBars({
           <div className="row muted text-xs">
             <span>
               {Number(b.utilization) >= 100
-                ? "Budget exceeded"
+                ? tr("Budget exceeded")
                 : Number(b.utilization) >= 80
-                  ? "Approaching your limit"
-                  : "Within budget"}
+                  ? tr("Approaching your limit")
+                  : tr("Within budget")}
             </span>
-            <span>{b.utilization}% used</span>
+            <span>
+              {tr("{value}% used", { value: localizedDecimal(b.utilization) })}
+            </span>
           </div>
         </div>
       ))}
     </div>
   ) : (
-    <Empty title="Make room for what matters">
-      Set a monthly budget to track your spending here.
+    <Empty title={tr("Make room for what matters")}>
+      {tr("Set a monthly budget to track your spending here.")}
     </Empty>
   );
 }
@@ -194,8 +210,9 @@ export function TrendChart({
   months: Report["months"];
   area?: boolean;
 }) {
+  useLanguage();
   const data = months.map((m) => ({
-    month: new Date(`${m.month}-01T12:00:00`).toLocaleDateString("en", {
+    month: new Date(`${m.month}-01T12:00:00`).toLocaleDateString(locale(), {
       month: "short",
     }),
     Income: Number(m.income),
@@ -236,7 +253,7 @@ export function TrendChart({
     <div
       className="chart"
       role="img"
-      aria-label="Monthly income and expenses chart"
+      aria-label={tr("Monthly income and expenses chart")}
     >
       <ResponsiveContainer width="100%" height="100%">
         {area ? (
@@ -245,6 +262,7 @@ export function TrendChart({
             <Area
               type="monotone"
               dataKey="Income"
+              name={tr("Income")}
               stroke="#267864"
               fill="#267864"
               fillOpacity={0.12}
@@ -252,6 +270,7 @@ export function TrendChart({
             <Area
               type="monotone"
               dataKey="Expenses"
+              name={tr("Expenses")}
               stroke="#dda46a"
               fill="#dda46a"
               fillOpacity={0.1}
@@ -260,8 +279,18 @@ export function TrendChart({
         ) : (
           <BarChart data={data} barGap={6}>
             {shared}
-            <Bar dataKey="Income" fill="#267864" radius={[4, 4, 0, 0]} />
-            <Bar dataKey="Expenses" fill="#c6d9ce" radius={[4, 4, 0, 0]} />
+            <Bar
+              dataKey="Income"
+              name={tr("Income")}
+              fill="#267864"
+              radius={[4, 4, 0, 0]}
+            />
+            <Bar
+              dataKey="Expenses"
+              name={tr("Expenses")}
+              fill="#c6d9ce"
+              radius={[4, 4, 0, 0]}
+            />
           </BarChart>
         )}
       </ResponsiveContainer>
@@ -273,6 +302,7 @@ export function CategoryChart({
 }: {
   categories: Report["categories"];
 }) {
+  useLanguage();
   return categories.length ? (
     <div className="distribution">
       <div className="donut">
@@ -280,7 +310,7 @@ export function CategoryChart({
           <PieChart>
             <Pie
               data={categories.map((c) => ({
-                name: c.name,
+                name: categoryName(c),
                 value: Number(c.amount),
               }))}
               dataKey="value"
@@ -289,7 +319,7 @@ export function CategoryChart({
               paddingAngle={3}
             >
               {categories.map((c, i) => (
-                <Cell key={c.name} fill={colors[i % colors.length]} />
+                <Cell key={categoryName(c)} fill={colors[i % colors.length]} />
               ))}
             </Pie>
             <Tooltip formatter={(v: number) => currency(v.toFixed(2))} />
@@ -298,10 +328,10 @@ export function CategoryChart({
       </div>
       <div className="legend-list">
         {categories.map((c, i) => (
-          <div className="row" key={c.name}>
+          <div className="row" key={categoryName(c)}>
             <span>
               <i style={{ background: colors[i % colors.length] }} />
-              {c.name}
+              {categoryName(c)}
             </span>
             <strong>{currency(c.amount)}</strong>
           </div>
@@ -309,8 +339,8 @@ export function CategoryChart({
       </div>
     </div>
   ) : (
-    <Empty title="No expenses in this period">
-      Your spending breakdown will appear here.
+    <Empty title={tr("No expenses in this period")}>
+      {tr("Your spending breakdown will appear here.")}
     </Empty>
   );
 }
@@ -327,17 +357,18 @@ export function TransactionTable({
   onEdit?: (t: Transaction) => void;
   onDelete?: (t: Transaction) => void;
 }) {
+  useLanguage();
   return transactions.length ? (
     <div className="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Description</th>
-            <th>Category</th>
-            <th>Account</th>
-            <th>Date</th>
-            <th className="align-right">Amount</th>
-            {onEdit && <th>Actions</th>}
+            <th>{tr("Description")}</th>
+            <th>{tr("Category")}</th>
+            <th>{tr("Account")}</th>
+            <th>{tr("Date")}</th>
+            <th className="align-right">{tr("Amount")}</th>
+            {onEdit && <th>{tr("Actions")}</th>}
           </tr>
         </thead>
         <tbody>
@@ -356,14 +387,15 @@ export function TransactionTable({
                   </span>
                   <div>
                     <strong>{t.description}</strong>
-                    <small>{t.notes || t.kind}</small>
+                    <small>{t.notes || tr(t.kind)}</small>
                   </div>
                 </div>
               </td>
               <td>
                 <span className="tag">
-                  {categories.find((c) => c.id === t.category_id)?.name ||
-                    "Transfer"}
+                  {categoryName(
+                    categories.find((c) => c.id === t.category_id),
+                  ) || tr("Transfer")}
                 </span>
               </td>
               <td>
@@ -373,7 +405,7 @@ export function TransactionTable({
                   : ""}
               </td>
               <td className="nowrap">
-                {new Date(`${t.date}T12:00:00`).toLocaleDateString("en-GB", {
+                {new Date(`${t.date}T12:00:00`).toLocaleDateString(locale(), {
                   day: "numeric",
                   month: "short",
                   year: "numeric",
@@ -392,14 +424,14 @@ export function TransactionTable({
                   <div className="actions">
                     <button
                       className="icon-button"
-                      aria-label={`Edit ${t.description}`}
+                      aria-label={tr("Edit {name}", { name: t.description })}
                       onClick={() => onEdit(t)}
                     >
                       <Pencil size={15} />
                     </button>
                     <button
                       className="icon-button"
-                      aria-label={`Delete ${t.description}`}
+                      aria-label={tr("Delete {name}", { name: t.description })}
                       onClick={() => onDelete?.(t)}
                     >
                       <Trash2 size={15} />
@@ -413,8 +445,8 @@ export function TransactionTable({
       </table>
     </div>
   ) : (
-    <Empty title="No transactions yet">
-      Add a transaction or adjust your filters to get started.
+    <Empty title={tr("No transactions yet")}>
+      {tr("Add a transaction or adjust your filters to get started.")}
     </Empty>
   );
 }

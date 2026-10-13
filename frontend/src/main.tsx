@@ -1,3 +1,4 @@
+import { tr, useLanguage, LanguageSwitch, LanguageEffects } from "./i18n";
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import {
@@ -49,6 +50,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 15000 } },
 });
 function SignIn() {
+  useLanguage();
   const queryClient = useQueryClient();
   const [register, setRegister] = useState(false);
   const csrf = useQuery({
@@ -62,6 +64,9 @@ function SignIn() {
   });
   return (
     <div className="auth-page">
+      <div className="auth-language">
+        <LanguageSwitch />
+      </div>
       <div className="auth-story">
         <div className="brand">
           <span>
@@ -70,32 +75,37 @@ function SignIn() {
           hearth<span className="brand-dot">.</span>
         </div>
         <div>
-          <span className="eyebrow">A LITTLE CLARITY GOES A LONG WAY</span>
+          <span className="eyebrow">
+            {tr("A LITTLE CLARITY GOES A LONG WAY")}
+          </span>
           <h1>
-            Good things
+            {tr("Good things")}
             <br />
-            start with
+            {tr("start with")}
             <br />
-            <em>a little balance.</em>
+            <em>{tr("a little balance.")}</em>
           </h1>
           <p>
-            A calmer place for your money. Track the everyday,
+            {tr("A calmer place for your money. Track the everyday,")}
             <br />
-            plan for tomorrow, and see the bigger picture.
+            {tr("plan for tomorrow, and see the bigger picture.")}
           </p>
         </div>
         <span className="auth-footer">
-          <ShieldCheck size={17} /> Self-hosted. Personal. Yours.
+          <ShieldCheck size={17} />
+          {tr("Self-hosted. Personal. Yours.")}
         </span>
       </div>
       <div className="auth-form">
         <div className="form-intro">
-          <span className="eyebrow">YOUR PERSONAL FINANCE SPACE</span>
-          <h2>{register ? "Make yourself at home." : "Welcome back."}</h2>
+          <span className="eyebrow">{tr("YOUR PERSONAL FINANCE SPACE")}</span>
+          <h2>
+            {register ? tr("Make yourself at home.") : tr("Welcome back.")}
+          </h2>
           <p>
             {register
-              ? "Create your account to start your financial story."
-              : "Sign in for a clearer picture of your finances."}
+              ? tr("Create your account to start your financial story.")
+              : tr("Sign in for a clearer picture of your finances.")}
           </p>
         </div>
         <form
@@ -106,7 +116,7 @@ function SignIn() {
           }}
         >
           <ErrorBox error={submit.error || csrf.error} />
-          <Field label="Username">
+          <Field label={tr("Username")}>
             <input
               name="username"
               autoComplete="username"
@@ -114,10 +124,10 @@ function SignIn() {
               minLength={3}
               maxLength={80}
               required
-              placeholder="Your username"
+              placeholder={tr("Your username")}
             />
           </Field>
-          <Field label="Password">
+          <Field label={tr("Password")}>
             <input
               name="password"
               type="password"
@@ -125,7 +135,7 @@ function SignIn() {
               maxLength={128}
               autoComplete={register ? "new-password" : "current-password"}
               required
-              placeholder="At least 12 characters"
+              placeholder={tr("At least 12 characters")}
             />
           </Field>
           <button
@@ -133,10 +143,10 @@ function SignIn() {
             disabled={submit.isPending || !csrf.data}
           >
             {submit.isPending
-              ? "Please wait…"
+              ? tr("Please wait…")
               : register
-                ? "Create account"
-                : "Sign in"}
+                ? tr("Create account")
+                : tr("Sign in")}
           </button>
         </form>
         {csrf.data?.registration_enabled && (
@@ -148,12 +158,12 @@ function SignIn() {
             }}
           >
             {register
-              ? "Already have an account? Sign in"
-              : "New here? Create your account"}
+              ? tr("Already have an account? Sign in")
+              : tr("New here? Create your account")}
           </button>
         )}
         <p className="auth-privacy">
-          Your financial data stays on your own infrastructure.
+          {tr("Your financial data stays on your own infrastructure.")}
         </p>
       </div>
     </div>
@@ -169,6 +179,7 @@ const navigation = [
   ["/settings", "Settings", SettingsIcon],
 ] as const;
 function App() {
+  useLanguage();
   const queryClient = useQueryClient();
   const location = useLocation();
   const [mobile, setMobile] = useState(false);
@@ -196,7 +207,7 @@ function App() {
       <div className="connection-error">
         <ErrorBox error={me.error} />
         <button className="button primary" onClick={() => me.refetch()}>
-          Retry connection
+          {tr("Retry connection")}
         </button>
       </div>
     );
@@ -204,19 +215,19 @@ function App() {
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main">
-        Skip to content
+        {tr("Skip to content")}
       </a>
       {mobile && (
         <button
           className="sidebar-backdrop"
-          aria-label="Close navigation"
+          aria-label={tr("Close navigation")}
           onClick={() => setMobile(false)}
         />
       )}
       <aside className={`sidebar ${mobile ? "open" : ""}`}>
         <LinkBrand />
-        <div className="workspace-label">PERSONAL WORKSPACE</div>
-        <nav aria-label="Main navigation">
+        <div className="workspace-label">{tr("PERSONAL WORKSPACE")}</div>
+        <nav aria-label={tr("Main navigation")}>
           {navigation.map(([to, label, Icon]) => (
             <NavLink
               key={to}
@@ -225,24 +236,24 @@ function App() {
               onClick={() => setMobile(false)}
             >
               <Icon size={19} />
-              {label}
+              {tr(label)}
             </NavLink>
           ))}
         </nav>
         <div className="sidebar-note">
           <Sprout size={23} />
-          <strong>A little progress, every day.</strong>
-          <p>Small habits. A brighter financial future.</p>
+          <strong>{tr("A little progress, every day.")}</strong>
+          <p>{tr("Small habits. A brighter financial future.")}</p>
         </div>
         <div className="sidebar-user">
           <span className="avatar">{user.username[0].toUpperCase()}</span>
           <div>
             <strong>{user.username}</strong>
-            <small>Personal account</small>
+            <small>{tr("Personal account")}</small>
           </div>
           <button
             className="icon-button"
-            aria-label="Sign out"
+            aria-label={tr("Sign out")}
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
           >
@@ -256,31 +267,38 @@ function App() {
           <div className="actions">
             <button
               className="icon-button mobile-menu"
-              aria-label="Toggle navigation"
+              aria-label={tr("Toggle navigation")}
               onClick={() => setMobile(!mobile)}
             >
               {mobile ? <X /> : <Menu />}
             </button>
             <span className="breadcrumb">
-              Workspace <span>/</span>{" "}
+              {tr("Workspace")}
+              <span>/</span>{" "}
               <strong>
-                {navigation.find(([path]) => path === location.pathname)?.[1] ||
-                  "Dashboard"}
+                {tr(
+                  navigation.find(
+                    ([path]) => path === location.pathname,
+                  )?.[1] || "Dashboard",
+                )}
               </strong>
             </span>
           </div>
           <div className="actions">
             <span className="local-badge">
               <i />
-              Personal finance
+              {tr("Personal finance")}
             </span>
             <button
               className="icon-button"
-              aria-label={`Switch to ${dark ? "light" : "dark"} mode`}
+              aria-label={tr(
+                dark ? "Switch to light mode" : "Switch to dark mode",
+              )}
               onClick={() => setDark(!dark)}
             >
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
+            <LanguageSwitch />
             <span className="avatar small">
               {user.username[0].toUpperCase()}
             </span>
@@ -312,6 +330,7 @@ function App() {
   );
 }
 function LinkBrand() {
+  useLanguage();
   return (
     <a className="brand" href="/">
       <span>
@@ -324,6 +343,7 @@ function LinkBrand() {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={client}>
+      <LanguageEffects />
       <BrowserRouter>
         <App />
       </BrowserRouter>

@@ -1,3 +1,5 @@
+import { getLanguage, locale } from "./i18n";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -41,7 +43,10 @@ export async function api<T>(
 export function currency(value: string = "0.00") {
   const negative = value.startsWith("-");
   const [whole, decimal = ""] = value.replace("-", "").split(".");
-  return `${negative ? "−" : ""}€${BigInt(whole || "0").toLocaleString("en-IE")}.${decimal.padEnd(2, "0").slice(0, 2)}`;
+  const amount = `${negative ? "−" : ""}${BigInt(whole || "0").toLocaleString(locale())}${getLanguage() === "bg" ? "," : "."}${decimal.padEnd(2, "0").slice(0, 2)}`;
+  return getLanguage() === "bg"
+    ? `${amount}\u00a0€`
+    : `${negative ? "−" : ""}€${amount.replace(/^−/, "")}`;
 }
 export function today() {
   return new Intl.DateTimeFormat("en-CA", {

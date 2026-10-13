@@ -1,3 +1,10 @@
+import {
+  tr,
+  useLanguage,
+  categoryName,
+  monthLabel,
+  localizedDecimal,
+} from "./i18n";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -64,6 +71,7 @@ export function Heading({
   subtitle: string;
   children?: React.ReactNode;
 }) {
+  useLanguage();
   return (
     <div className="page-heading">
       <div>
@@ -83,6 +91,7 @@ function ConfirmDelete({
   name: string;
   close: () => void;
 }) {
+  useLanguage();
   const client = useQueryClient();
   const mutation = useMutation({
     mutationFn: () => api(path, "DELETE"),
@@ -92,21 +101,23 @@ function ConfirmDelete({
     },
   });
   return (
-    <Modal title="Delete this record?" onClose={close}>
+    <Modal title={tr("Delete this record?")} onClose={close}>
       <p className="confirm-text">
-        Delete <strong>{name}</strong>? This action cannot be undone.
+        {tr("Delete")}
+        <strong>{name}</strong>
+        {tr("? This action cannot be undone.")}
       </p>
       <ErrorBox error={mutation.error} />
       <div className="actions justify-end">
         <button className="button secondary" onClick={close}>
-          Keep record
+          {tr("Keep record")}
         </button>
         <button
           className="button destructive"
           disabled={mutation.isPending}
           onClick={() => mutation.mutate()}
         >
-          Delete record
+          {tr("Delete record")}
         </button>
       </div>
     </Modal>
@@ -114,6 +125,7 @@ function ConfirmDelete({
 }
 
 export function Dashboard({ user }: { user: User }) {
+  useLanguage();
   const [month, setMonth] = useState(currentMonth());
   const [add, setAdd] = useState(false);
   const query = useQuery({
@@ -127,11 +139,13 @@ export function Dashboard({ user }: { user: User }) {
   return (
     <>
       <Heading
-        title="Your money, at a glance."
-        subtitle={`Welcome back, ${user.username}. Let's make every euro count.`}
+        title={tr("Your money, at a glance.")}
+        subtitle={tr("Welcome back, {name}. Let's make every euro count.", {
+          name: user.username,
+        })}
       >
         <input
-          aria-label="Dashboard month"
+          aria-label={tr("Dashboard month")}
           type="month"
           value={month}
           onChange={(e) => {
@@ -139,39 +153,48 @@ export function Dashboard({ user }: { user: User }) {
           }}
         />
         <button className="button primary" onClick={() => setAdd(true)}>
-          <Plus size={17} /> Add transaction
+          <Plus size={17} />
+          {tr("Add transaction")}
         </button>
       </Heading>
       <div className="overview-grid">
         <article className="balance-card">
           <span>
-            Total balance <CreditCard size={21} />
+            {tr("Total balance")}
+            <CreditCard size={21} />
           </span>
           <strong>{currency(d.balance)}</strong>
           <p>
-            Across {d.accounts.length}{" "}
-            {d.accounts.length === 1 ? "account" : "accounts"}
+            {tr(
+              d.accounts.length === 1
+                ? "Across 1 account"
+                : "Across {count} accounts",
+              { count: d.accounts.length },
+            )}
           </p>
           <Link to="/accounts">
-            Manage accounts <ArrowUpRight size={16} />
+            {tr("Manage accounts")}
+            <ArrowUpRight size={16} />
           </Link>
           <div className="balance-decoration" />
         </article>
         <Stat
-          label="Monthly income"
+          label={tr("Monthly income")}
           value={currency(d.income)}
-          note="Money coming in"
+          note={tr("Money coming in")}
           positive
         />
         <Stat
-          label="Monthly expenses"
+          label={tr("Monthly expenses")}
           value={currency(d.expenses)}
-          note="Money going out"
+          note={tr("Money going out")}
         />
         <Stat
-          label="Net savings"
+          label={tr("Net savings")}
           value={currency(d.savings)}
-          note={`${d.savings_rate}% savings rate`}
+          note={tr("{rate}% savings rate", {
+            rate: localizedDecimal(d.savings_rate),
+          })}
           positive
         />
       </div>
@@ -179,17 +202,17 @@ export function Dashboard({ user }: { user: User }) {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>Cash flow</h2>
-              <p>A little perspective on your progress</p>
+              <h2>{tr("Cash flow")}</h2>
+              <p>{tr("A little perspective on your progress")}</p>
             </div>
             <div className="chart-legend">
               <span>
                 <i />
-                Income
+                {tr("Income")}
               </span>
               <span>
                 <i />
-                Expenses
+                {tr("Expenses")}
               </span>
             </div>
           </div>
@@ -198,8 +221,8 @@ export function Dashboard({ user }: { user: User }) {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>Spending breakdown</h2>
-              <p>Where your money went this month</p>
+              <h2>{tr("Spending breakdown")}</h2>
+              <p>{tr("Where your money went this month")}</p>
             </div>
           </div>
           <CategoryChart categories={d.categories} />
@@ -209,11 +232,12 @@ export function Dashboard({ user }: { user: User }) {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>Recent transactions</h2>
-              <p>The latest activity across your accounts</p>
+              <h2>{tr("Recent transactions")}</h2>
+              <p>{tr("The latest activity across your accounts")}</p>
             </div>
             <Link className="text-link" to="/transactions">
-              View all <ChevronRight size={15} />
+              {tr("View all")}
+              <ChevronRight size={15} />
             </Link>
           </div>
           <TransactionTable
@@ -225,12 +249,12 @@ export function Dashboard({ user }: { user: User }) {
         <section className="panel">
           <div className="panel-heading">
             <div>
-              <h2>Monthly budgets</h2>
-              <p>A plan for your priorities</p>
+              <h2>{tr("Monthly budgets")}</h2>
+              <p>{tr("A plan for your priorities")}</p>
             </div>
             <Link
               className="icon-button"
-              aria-label="Manage budgets"
+              aria-label={tr("Manage budgets")}
               to="/budgets"
             >
               <ArrowUpRight size={19} />
@@ -240,8 +264,10 @@ export function Dashboard({ user }: { user: User }) {
         </section>
       </div>
       <div className="quiet-note">
-        <ShieldCheck size={16} /> Your finances, on your infrastructure. A
-        little more clarity, every day.
+        <ShieldCheck size={16} />
+        {tr(
+          "Your finances, on your infrastructure. A little more clarity, every day.",
+        )}
       </div>
       {add && (
         <TransactionForm
@@ -255,6 +281,7 @@ export function Dashboard({ user }: { user: User }) {
 }
 
 export function Transactions() {
+  useLanguage();
   const accounts = useAccounts();
   const categories = useCategories();
   const [edit, setEdit] = useState<Transaction | "new" | null>(null);
@@ -288,40 +315,40 @@ export function Transactions() {
   return (
     <>
       <Heading
-        title="Transactions"
-        subtitle="Every movement, all in one place."
+        title={tr("Transactions")}
+        subtitle={tr("Every movement, all in one place.")}
       >
         <button className="button secondary" onClick={() => setImport(true)}>
           <Upload size={16} />
-          Import
+          {tr("Import")}
         </button>
         <a
           className="button secondary"
           href={`/api/transactions/export?${params}`}
         >
           <Download size={16} />
-          Export
+          {tr("Export")}
         </a>
         <button className="button primary" onClick={() => setEdit("new")}>
           <Plus size={17} />
-          Add transaction
+          {tr("Add transaction")}
         </button>
       </Heading>
       <section className="panel">
         <div className="filters">
-          <Field label="Search">
+          <Field label={tr("Search")}>
             <input
-              placeholder="Search descriptions…"
+              placeholder={tr("Search descriptions…")}
               value={filters.search}
               onChange={(e) => filter("search", e.target.value)}
             />
           </Field>
-          <Field label="Account">
+          <Field label={tr("Account")}>
             <select
               value={filters.account_id}
               onChange={(e) => filter("account_id", e.target.value)}
             >
-              <option value="">All accounts</option>
+              <option value="">{tr("All accounts")}</option>
               {accounts.data?.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -329,63 +356,63 @@ export function Transactions() {
               ))}
             </select>
           </Field>
-          <Field label="Category">
+          <Field label={tr("Category")}>
             <select
               value={filters.category_id}
               onChange={(e) => filter("category_id", e.target.value)}
             >
-              <option value="">All categories</option>
+              <option value="">{tr("All categories")}</option>
               {categories.data?.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {categoryName(c)}
                 </option>
               ))}
             </select>
           </Field>
-          <Field label="Type">
+          <Field label={tr("Type")}>
             <select
               value={filters.kind}
               onChange={(e) => filter("kind", e.target.value)}
             >
-              <option value="">All types</option>
-              <option value="income">Income</option>
-              <option value="expense">Expense</option>
-              <option value="transfer">Transfer</option>
+              <option value="">{tr("All types")}</option>
+              <option value="income">{tr("Income")}</option>
+              <option value="expense">{tr("Expense")}</option>
+              <option value="transfer">{tr("Transfer")}</option>
             </select>
           </Field>
-          <Field label="From">
+          <Field label={tr("From")}>
             <input
-              aria-label="From date"
+              aria-label={tr("From date")}
               type="date"
               value={filters.start}
               onChange={(e) => filter("start", e.target.value)}
             />
           </Field>
-          <Field label="To">
+          <Field label={tr("To")}>
             <input
-              aria-label="To date"
+              aria-label={tr("To date")}
               type="date"
               value={filters.end}
               onChange={(e) => filter("end", e.target.value)}
             />
           </Field>
-          <Field label="Sort by">
+          <Field label={tr("Sort by")}>
             <select
               value={filters.sort}
               onChange={(e) => filter("sort", e.target.value)}
             >
-              <option value="date">Date</option>
-              <option value="amount">Amount</option>
-              <option value="description">Description</option>
+              <option value="date">{tr("Date")}</option>
+              <option value="amount">{tr("Amount")}</option>
+              <option value="description">{tr("Description")}</option>
             </select>
           </Field>
-          <Field label="Order">
+          <Field label={tr("Order")}>
             <select
               value={filters.order}
               onChange={(e) => filter("order", e.target.value)}
             >
-              <option value="desc">Descending</option>
-              <option value="asc">Ascending</option>
+              <option value="desc">{tr("Descending")}</option>
+              <option value="asc">{tr("Ascending")}</option>
             </select>
           </Field>
         </div>
@@ -404,7 +431,10 @@ export function Transactions() {
               />
               <div className="pagination">
                 <span>
-                  {query.data.total} transactions · Page {page}
+                  {tr("{count} transactions · Page {page}", {
+                    count: query.data.total,
+                    page,
+                  })}
                 </span>
                 <div className="actions">
                   <button
@@ -412,14 +442,14 @@ export function Transactions() {
                     disabled={page === 1}
                     onClick={() => setPage(page - 1)}
                   >
-                    Previous
+                    {tr("Previous")}
                   </button>
                   <button
                     className="button secondary"
                     disabled={page * 20 >= query.data.total}
                     onClick={() => setPage(page + 1)}
                   >
-                    Next
+                    {tr("Next")}
                   </button>
                 </div>
               </div>
@@ -454,18 +484,19 @@ export function Transactions() {
 }
 
 export function Accounts() {
+  useLanguage();
   const query = useAccounts();
   const [edit, setEdit] = useState<Account | "new" | null>(null);
   const [remove, setRemove] = useState<Account>();
   return (
     <>
       <Heading
-        title="Your accounts"
-        subtitle="A clear view of where your money lives."
+        title={tr("Your accounts")}
+        subtitle={tr("A clear view of where your money lives.")}
       >
         <button className="button primary" onClick={() => setEdit("new")}>
           <Plus size={17} />
-          Add account
+          {tr("Add account")}
         </button>
       </Heading>
       <ErrorBox error={query.error} />
@@ -479,26 +510,31 @@ export function Accounts() {
                 <span className="account-symbol">
                   <CreditCard size={23} />
                 </span>
-                <span className="tag">{a.type}</span>
+                <span className="tag">
+                  {["checking", "savings", "cash"].includes(a.type)
+                    ? tr(a.type)
+                    : a.type}
+                </span>
               </div>
               <h2>{a.name}</h2>
               <strong className="account-balance">{currency(a.balance)}</strong>
               <p className="muted">
-                Opening balance {currency(a.opening_balance)}
+                {tr("Opening balance")}
+                {currency(a.opening_balance)}
               </p>
               <div className="account-footer">
-                <span>EUR · Euro</span>
+                <span>{tr("EUR · Euro")}</span>
                 <div className="actions">
                   <button
                     className="icon-button"
-                    aria-label={`Edit ${a.name}`}
+                    aria-label={tr("Edit {name}", { name: a.name })}
                     onClick={() => setEdit(a)}
                   >
                     <Pencil size={16} />
                   </button>
                   <button
                     className="icon-button"
-                    aria-label={`Delete ${a.name}`}
+                    aria-label={tr("Delete {name}", { name: a.name })}
                     onClick={() => setRemove(a)}
                   >
                     <Trash2 size={16} />
@@ -509,8 +545,8 @@ export function Accounts() {
           ))}
           <button className="add-account" onClick={() => setEdit("new")}>
             <Plus size={28} />
-            <strong>Create an account</strong>
-            <span>Cash, checking, savings, or your own</span>
+            <strong>{tr("Create an account")}</strong>
+            <span>{tr("Cash, checking, savings, or your own")}</span>
           </button>
         </div>
       )}
@@ -532,18 +568,19 @@ export function Accounts() {
 }
 
 export function Categories() {
+  useLanguage();
   const query = useCategories();
   const [edit, setEdit] = useState<Category | "new" | null>(null);
   const [remove, setRemove] = useState<Category>();
   return (
     <>
       <Heading
-        title="Categories"
-        subtitle="Give every transaction a little context."
+        title={tr("Categories")}
+        subtitle={tr("Give every transaction a little context.")}
       >
         <button className="button primary" onClick={() => setEdit("new")}>
           <Plus size={17} />
-          Add category
+          {tr("Add category")}
         </button>
       </Heading>
       <ErrorBox error={query.error} />
@@ -554,7 +591,13 @@ export function Categories() {
           {["expense", "income"].map((kind) => (
             <section className="panel" key={kind}>
               <div className="panel-heading">
-                <h2 className="capitalize">{kind} categories</h2>
+                <h2 className="capitalize">
+                  {tr(
+                    kind === "expense"
+                      ? "Expense categories"
+                      : "Income categories",
+                  )}
+                </h2>
                 <span className="tag">
                   {query.data?.filter((c) => c.kind === kind).length}
                 </span>
@@ -564,18 +607,22 @@ export function Categories() {
                   ?.filter((c) => c.kind === kind)
                   .map((c) => (
                     <div className="row" key={c.id}>
-                      <strong>{c.name}</strong>
+                      <strong>{categoryName(c)}</strong>
                       <div className="actions">
                         <button
                           className="icon-button"
-                          aria-label={`Edit ${c.name}`}
+                          aria-label={tr("Edit {name}", {
+                            name: categoryName(c),
+                          })}
                           onClick={() => setEdit(c)}
                         >
                           <Pencil size={16} />
                         </button>
                         <button
                           className="icon-button"
-                          aria-label={`Delete ${c.name}`}
+                          aria-label={tr("Delete {name}", {
+                            name: categoryName(c),
+                          })}
                           onClick={() => setRemove(c)}
                         >
                           <Trash2 size={16} />
@@ -606,6 +653,7 @@ export function Categories() {
 }
 
 export function Budgets() {
+  useLanguage();
   const [month, setMonth] = useState(currentMonth());
   const [open, setOpen] = useState<Budget | "new" | null>(null);
   const [remove, setRemove] = useState<Budget>();
@@ -625,11 +673,11 @@ export function Budgets() {
   return (
     <>
       <Heading
-        title="Spend with intention."
-        subtitle="A monthly plan that leaves room for living."
+        title={tr("Spend with intention.")}
+        subtitle={tr("A monthly plan that leaves room for living.")}
       >
         <input
-          aria-label="Budget month"
+          aria-label={tr("Budget month")}
           type="month"
           value={month}
           onChange={(e) => {
@@ -644,7 +692,7 @@ export function Budgets() {
           }}
         >
           <Plus size={17} />
-          Set budget
+          {tr("Set budget")}
         </button>
       </Heading>
       <ErrorBox error={query.error || categories.error} />
@@ -656,12 +704,14 @@ export function Budgets() {
             <section className="panel" key={b.id}>
               <div className="panel-heading">
                 <span className="eyebrow">
-                  {b.category_id ? "CATEGORY BUDGET" : "YOUR MONTHLY PLAN"}
+                  {b.category_id
+                    ? tr("CATEGORY BUDGET")
+                    : tr("YOUR MONTHLY PLAN")}
                 </span>
                 <div className="actions">
                   <button
                     className="icon-button"
-                    aria-label="Edit budget"
+                    aria-label={tr("Edit budget")}
                     onClick={() => {
                       save.reset();
                       setOpen(b);
@@ -671,7 +721,7 @@ export function Budgets() {
                   </button>
                   <button
                     className="icon-button"
-                    aria-label="Delete budget"
+                    aria-label={tr("Delete budget")}
                     onClick={() => setRemove(b)}
                   >
                     <Trash2 size={16} />
@@ -684,14 +734,16 @@ export function Budgets() {
         </div>
       ) : (
         <section className="panel">
-          <Empty title="Give your money a plan">
-            Set an overall budget, category limits, or both.
+          <Empty title={tr("Give your money a plan")}>
+            {tr("Set an overall budget, category limits, or both.")}
           </Empty>
         </section>
       )}
       {open && (
         <Modal
-          title={open === "new" ? "Set a monthly budget" : "Edit budget"}
+          title={
+            open === "new" ? tr("Set a monthly budget") : tr("Edit budget")
+          }
           onClose={() => setOpen(null)}
         >
           <form
@@ -709,31 +761,32 @@ export function Budgets() {
             }}
           >
             <ErrorBox error={save.error} />
-            <Field label="Category">
+            <Field label={tr("Category")}>
               <select
                 name="category_id"
                 defaultValue={open === "new" ? "" : open.category_id || ""}
               >
                 {open === "new" ? (
                   <>
-                    <option value="">Overall monthly budget</option>
+                    <option value="">{tr("Overall monthly budget")}</option>
                     {categories.data
                       ?.filter((c) => c.kind === "expense")
                       .map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name}
+                          {categoryName(c)}
                         </option>
                       ))}
                   </>
                 ) : (
                   <option value={open.category_id || ""}>
-                    {categories.data?.find((c) => c.id === open.category_id)
-                      ?.name || "Overall monthly budget"}
+                    {categoryName(
+                      categories.data?.find((c) => c.id === open.category_id),
+                    ) || tr("Overall monthly budget")}
                   </option>
                 )}
               </select>
             </Field>
-            <Field label="Monthly limit (EUR)">
+            <Field label={tr("Monthly limit (EUR)")}>
               <input
                 name="amount"
                 type="number"
@@ -745,10 +798,12 @@ export function Budgets() {
               />
             </Field>
             <p className="muted text-sm">
-              Saving an existing category replaces its limit for this month.
+              {tr(
+                "Saving an existing category replaces its limit for this month.",
+              )}
             </p>
             <button className="button primary" disabled={save.isPending}>
-              Save budget
+              {tr("Save budget")}
             </button>
           </form>
         </Modal>
@@ -756,7 +811,7 @@ export function Budgets() {
       {remove && (
         <ConfirmDelete
           path={`/budgets/${remove.id}`}
-          name="monthly budget"
+          name={tr("monthly budget")}
           close={() => setRemove(undefined)}
         />
       )}
@@ -765,33 +820,42 @@ export function Budgets() {
 }
 
 export function Reports() {
+  useLanguage();
   const [range, setRange] = useState(monthRange(currentMonth()));
   const params = new URLSearchParams(range);
+  const hasRange = Boolean(range.start && range.end);
   const query = useQuery({
     queryKey: ["reports", range],
     queryFn: () => api<Report>(`/reports?${params}`),
-    enabled: Boolean(range.start && range.end),
+    enabled: hasRange,
   });
   return (
     <>
       <Heading
-        title="The bigger picture"
-        subtitle="Understand your patterns. Build better habits."
+        title={tr("The bigger picture")}
+        subtitle={tr("Understand your patterns. Build better habits.")}
       >
-        <a className="button secondary" href={`/api/reports/export?${params}`}>
+        <a
+          className="button secondary"
+          aria-disabled={!hasRange}
+          onClick={(e) => {
+            if (!hasRange) e.preventDefault();
+          }}
+          href={`/api/reports/export?${params}`}
+        >
           <Download size={16} />
-          Export report
+          {tr("Export report")}
         </a>
       </Heading>
       <section className="panel report-filter">
-        <Field label="From date">
+        <Field label={tr("From date")}>
           <input
             type="date"
             value={range.start}
             onChange={(e) => setRange({ ...range, start: e.target.value })}
           />
         </Field>
-        <Field label="To date">
+        <Field label={tr("To date")}>
           <input
             type="date"
             value={range.end}
@@ -799,70 +863,82 @@ export function Reports() {
           />
         </Field>
         <span className="muted text-sm">
-          Comparison: the preceding period of equal length
+          {tr("Comparison: the preceding period of equal length")}
         </span>
       </section>
       <ErrorBox error={query.error} />
-      {query.isPending ? (
+      {!hasRange ? (
+        <Empty title={tr("Select a date range")}>
+          {tr("Choose a start and end date to view your report.")}
+        </Empty>
+      ) : query.isPending ? (
         <Loading />
       ) : (
         query.data && (
           <>
             <div className="stats-grid">
               <Stat
-                label="Total income"
+                label={tr("Total income")}
                 value={currency(query.data.income)}
-                note={`Previous: ${currency(query.data.previous?.income)}`}
+                note={tr("Previous: {value}", {
+                  value: currency(query.data.previous?.income),
+                })}
                 positive
               />
               <Stat
-                label="Total expenses"
+                label={tr("Total expenses")}
                 value={currency(query.data.expenses)}
-                note={`Previous: ${currency(query.data.previous?.expenses)}`}
+                note={tr("Previous: {value}", {
+                  value: currency(query.data.previous?.expenses),
+                })}
               />
               <Stat
-                label="Net savings"
+                label={tr("Net savings")}
                 value={currency(query.data.savings)}
-                note={`Previous: ${currency(query.data.previous?.savings)}`}
+                note={tr("Previous: {value}", {
+                  value: currency(query.data.previous?.savings),
+                })}
                 positive
               />
               <Stat
-                label="Savings rate"
-                value={`${query.data.savings_rate}%`}
-                note={`Previous: ${query.data.previous?.savings_rate}%`}
+                label={tr("Savings rate")}
+                value={`${localizedDecimal(query.data.savings_rate)}%`}
+                note={tr("Previous: {value}", {
+                  value: `${localizedDecimal(query.data.previous?.savings_rate || "0.00")}%`,
+                })}
               />
             </div>
             <div className="two-column">
               <section className="panel">
                 <div className="panel-heading">
-                  <h2>Financial trends</h2>
+                  <h2>{tr("Financial trends")}</h2>
                 </div>
                 <TrendChart months={query.data.months} area />
               </section>
               <section className="panel">
                 <div className="panel-heading">
-                  <h2>Spending by category</h2>
+                  <h2>{tr("Spending by category")}</h2>
                 </div>
                 <CategoryChart categories={query.data.categories} />
               </section>
             </div>
             <section className="panel">
               <div className="panel-heading">
-                <h2>Monthly breakdown</h2>
+                <h2>{tr("Monthly breakdown")}</h2>
               </div>
               <div className="table-scroll">
                 <table>
                   <thead>
                     <tr>
-                      <th>Month</th>
-                      <th>Income</th>
-                      <th>Expenses</th>
+                      <th>{tr("Month")}</th>
+                      <th>{tr("Income")}</th>
+                      <th>{tr("Expenses")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {query.data.months.map((m) => (
                       <tr key={m.month}>
-                        <td>{m.month}</td>
+                        <td>{monthLabel(m.month)}</td>
                         <td className="green">{currency(m.income)}</td>
                         <td>{currency(m.expense)}</td>
                       </tr>
@@ -888,13 +964,18 @@ function ReportBudgets({
   budgets: Budget[];
   month: string;
 }) {
+  useLanguage();
   const categories = useCategories();
   return (
     <section className="panel">
       <div className="panel-heading">
         <div>
-          <h2>Budget performance</h2>
-          <p>Full month of {month}; budgets are evaluated monthly.</p>
+          <h2>{tr("Budget performance")}</h2>
+          <p>
+            {tr("Full month of {month}; budgets are evaluated monthly.", {
+              month: monthLabel(month),
+            })}
+          </p>
         </div>
       </div>
       <BudgetBars budgets={budgets} categories={categories.data || []} />
@@ -911,49 +992,54 @@ export function Settings({
   dark: boolean;
   toggle: () => void;
 }) {
+  useLanguage();
   return (
     <>
       <Heading
-        title="Make yourself at home"
-        subtitle="Your preferences and application details."
+        title={tr("Make yourself at home")}
+        subtitle={tr("Your preferences and application details.")}
       />
       <section className="panel settings-panel">
         <div className="panel-heading">
-          <h2>Preferences</h2>
+          <h2>{tr("Preferences")}</h2>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Appearance</strong>
-            <p className="muted">Choose the view that feels right.</p>
+            <strong>{tr("Appearance")}</strong>
+            <p className="muted">{tr("Choose the view that feels right.")}</p>
           </div>
           <button className="button secondary" onClick={toggle}>
-            {dark ? <Sun size={17} /> : <Moon size={17} />}Switch to{" "}
-            {dark ? "light" : "dark"}
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+            {tr(dark ? "Switch to light mode" : "Switch to dark mode")}
           </button>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Currency</strong>
-            <p className="muted">All accounts use the same currency.</p>
+            <strong>{tr("Currency")}</strong>
+            <p className="muted">{tr("All accounts use the same currency.")}</p>
           </div>
-          <span>{user.currency} · Euro</span>
+          <span>
+            {user.currency} · {tr("Euro")}
+          </span>
         </div>
         <div className="settings-row">
-          <strong>Display timezone</strong>
+          <strong>{tr("Display timezone")}</strong>
           <span>{user.timezone}</span>
         </div>
         <div className="settings-row">
-          <strong>Signed in as</strong>
+          <strong>{tr("Signed in as")}</strong>
           <span>{user.username}</span>
         </div>
         <div className="settings-row">
           <div>
-            <strong>Your data belongs to you</strong>
-            <p className="muted">Export your transactions at any time.</p>
+            <strong>{tr("Your data belongs to you")}</strong>
+            <p className="muted">
+              {tr("Export your transactions at any time.")}
+            </p>
           </div>
           <a className="button secondary" href="/api/transactions/export">
             <Download size={16} />
-            Export CSV
+            {tr("Export CSV")}
           </a>
         </div>
       </section>

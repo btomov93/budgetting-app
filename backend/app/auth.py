@@ -109,7 +109,7 @@ def verify(password, hashed):
 
 def default_categories(db, user_id):
     for name in ["Salary", "Other income"]:
-        db.add(Category(user_id=user_id, name=name, kind="income"))
+        db.add(Category(user_id=user_id, name=name, kind="income", system_key=name))
     for name in [
         "Groceries",
         "Restaurants",
@@ -123,7 +123,7 @@ def default_categories(db, user_id):
         "Education",
         "Other",
     ]:
-        db.add(Category(user_id=user_id, name=name, kind="expense"))
+        db.add(Category(user_id=user_id, name=name, kind="expense", system_key=name))
 
 
 def any_users(db):
