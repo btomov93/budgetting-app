@@ -1,0 +1,51 @@
+---
+- name: Join the k3s worker
+  hosts: k3s-worker-01
+  become: true
+
+  tasks:
+    - name: Read the join token from the control plane
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      delegate_to: k3s-control-01
+      register: k3s_join_token
+      no_log: true
+
+    - name: Download the official k3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/src/k3s-install.sh
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the matching k3s worker version
+      ansible.builtin.command:
+        cmd: /bin/sh /usr/local/src/k3s-install.sh
+        creates: /etc/systemd/system/k3s-agent.service
+      environment:
+        INSTALL_K3S_VERSION: "v1.36.5+k3s1"
+        INSTALL_K3S_EXEC: "agent --node-ip {{ ansible_host }}"
+        K3S_URL: "https://192.168.0.65:6443"
+        K3S_TOKEN: "{{ k3s_join_token.content | b64decode | trim }}"
+      no_log: true
+
+    - name: Ensure the worker starts now and on boot
+      ansible.builtin.systemd_service:
+        name: k3s-agent
+        enabled: true
+        state: started
+
+    - name: Wait for the worker to become Ready
+      ansible.builtin.command:
+        cmd: >-
+          /usr/local/bin/k3s kubectl wait
+          --for=condition=Ready
+          node/k3s-worker-01
+          --timeout=180s
+      delegate_to: k3s-control-01
+      register: worker_ready
+      changed_when: false
+      until: worker_ready.rc == 0
+      retries: 3
+      delay: 10
