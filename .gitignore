@@ -46,3 +46,22 @@ terraform.rc
 # PyCharm / IntelliJ IDEA
 .idea/
 *.iml
+
+# Application local state
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.db
+coverage/
+htmlcov/
+.coverage
+.pnpm-store/
+*.egg-info/
+*.tsbuildinfo
