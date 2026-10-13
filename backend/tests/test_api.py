@@ -232,3 +232,24 @@ def test_login_rate_limit(clients):
         ).status_code
         == 429
     )
+
+
+def test_category_localization_preserves_custom_names(setup):
+    client, _, account, _, expense, _ = setup
+    categories = client.get("/api/categories").json()
+    category = next(c for c in categories if c["id"] == expense)
+    assert category["system_key"] == category["name"]
+    client.post("/api/transactions", json=transaction(account, expense))
+    report = client.get("/api/reports?start=2026-10-01&end=2026-10-31").json()
+    assert report["categories"][0]["system_key"] == category["name"]
+    assert (
+        client.put(f"/api/categories/{expense}", json={"name": "Мои покупки", "kind": "expense"}).status_code
+        == 200
+    )
+    updated = next(c for c in client.get("/api/categories").json() if c["id"] == expense)
+    assert updated["name"] == "Мои покупки" and updated["system_key"] is None
+    new_id = client.post("/api/categories", json={"name": "Personal category", "kind": "expense"}).json()[
+        "id"
+    ]
+    custom = next(c for c in client.get("/api/categories").json() if c["id"] == new_id)
+    assert custom["system_key"] is None

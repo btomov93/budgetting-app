@@ -1,3 +1,4 @@
+import { tr, useLanguage, categoryName } from "./i18n";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, today } from "./api";
@@ -15,6 +16,7 @@ export function TransactionForm({
   categories: Category[];
   close: () => void;
 }) {
+  useLanguage();
   const client = useQueryClient();
   const [kind, setKind] = useState(transaction?.kind || "expense");
   const save = useMutation({
@@ -46,7 +48,7 @@ export function TransactionForm({
   }
   return (
     <Modal
-      title={transaction ? "Edit transaction" : "Add a transaction"}
+      title={transaction ? tr("Edit transaction") : tr("Add a transaction")}
       onClose={close}
     >
       <form onSubmit={submit} className="form-grid">
@@ -57,24 +59,24 @@ export function TransactionForm({
               type="button"
               className={kind === k ? "active" : ""}
               onClick={() => setKind(k)}
-              key={k}
+              key={tr(k)}
             >
-              {k}
+              {tr(k)}
             </button>
           ))}
         </div>
-        <Field label="Description">
+        <Field label={tr("Description")}>
           <input
             name="description"
             required
             maxLength={250}
             defaultValue={transaction?.description}
-            placeholder="What was it for?"
+            placeholder={tr("What was it for?")}
             autoFocus
           />
         </Field>
         <div className="form-pair">
-          <Field label="Amount (EUR)">
+          <Field label={tr("Amount (EUR)")}>
             <input
               name="amount"
               type="number"
@@ -86,7 +88,7 @@ export function TransactionForm({
               placeholder="0.00"
             />
           </Field>
-          <Field label="Date">
+          <Field label={tr("Date")}>
             <input
               name="date"
               type="date"
@@ -95,14 +97,14 @@ export function TransactionForm({
             />
           </Field>
         </div>
-        <Field label={kind === "transfer" ? "From account" : "Account"}>
+        <Field label={kind === "transfer" ? tr("From account") : tr("Account")}>
           <select
             name="account_id"
             required
             defaultValue={transaction?.account_id || accounts[0]?.id}
           >
             <option value="" disabled>
-              Select account
+              {tr("Select account")}
             </option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
@@ -112,14 +114,14 @@ export function TransactionForm({
           </select>
         </Field>
         {kind === "transfer" ? (
-          <Field label="To account">
+          <Field label={tr("To account")}>
             <select
               name="to_account_id"
               required
               defaultValue={transaction?.to_account_id || ""}
             >
               <option value="" disabled>
-                Select destination
+                {tr("Select destination")}
               </option>
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -129,7 +131,7 @@ export function TransactionForm({
             </select>
           </Field>
         ) : (
-          <Field label="Category">
+          <Field label={tr("Category")}>
             <select
               name="category_id"
               key={kind}
@@ -139,19 +141,19 @@ export function TransactionForm({
               }
             >
               <option value="" disabled>
-                Select category
+                {tr("Select category")}
               </option>
               {categories
                 .filter((c) => c.kind === kind)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {categoryName(c)}
                   </option>
                 ))}
             </select>
           </Field>
         )}
-        <Field label="Notes (optional)">
+        <Field label={tr("Notes (optional)")}>
           <textarea
             name="notes"
             maxLength={2000}
@@ -160,13 +162,15 @@ export function TransactionForm({
           />
         </Field>
         {!accounts.length && (
-          <p className="error">Create an account before adding transactions.</p>
+          <p className="error">
+            {tr("Create an account before adding transactions.")}
+          </p>
         )}
         <button
           className="button primary"
           disabled={save.isPending || !accounts.length}
         >
-          {save.isPending ? "Saving…" : "Save transaction"}
+          {save.isPending ? tr("Saving…") : tr("Save transaction")}
         </button>
       </form>
     </Modal>
@@ -180,7 +184,13 @@ export function AccountForm({
   account?: Account;
   close: () => void;
 }) {
+  useLanguage();
   const client = useQueryClient();
+  const [accountType, setAccountType] = useState(
+    !account || ["checking", "savings", "cash"].includes(account.type)
+      ? account?.type || "checking"
+      : "custom",
+  );
   const save = useMutation({
     mutationFn: (body: unknown) =>
       api(
@@ -195,7 +205,7 @@ export function AccountForm({
   });
   return (
     <Modal
-      title={account ? "Edit account" : "Create an account"}
+      title={account ? tr("Edit account") : tr("Create an account")}
       onClose={close}
     >
       <form
@@ -203,35 +213,48 @@ export function AccountForm({
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
-          save.mutate(Object.fromEntries(f));
+          const body = Object.fromEntries(f);
+          if (accountType === "custom") body.type = body.custom_type;
+          delete body.custom_type;
+          save.mutate(body);
         }}
       >
         <ErrorBox error={save.error} />
-        <Field label="Account name">
+        <Field label={tr("Account name")}>
           <input
             name="name"
             required
             maxLength={100}
             autoFocus
             defaultValue={account?.name}
-            placeholder="Everyday account"
+            placeholder={tr("Everyday account")}
           />
         </Field>
-        <Field label="Account type">
-          <input
+        <Field label={tr("Account type")}>
+          <select
             name="type"
-            list="account-types"
-            required
-            maxLength={50}
-            defaultValue={account?.type || "checking"}
-          />
-          <datalist id="account-types">
-            <option value="checking" />
-            <option value="savings" />
-            <option value="cash" />
-          </datalist>
+            value={accountType}
+            onChange={(e) => setAccountType(e.target.value)}
+          >
+            {["checking", "savings", "cash"].map((type) => (
+              <option key={type} value={type}>
+                {tr(type)}
+              </option>
+            ))}
+            <option value="custom">{tr("Custom type")}</option>
+          </select>
         </Field>
-        <Field label="Opening balance (EUR)">
+        {accountType === "custom" && (
+          <Field label={tr("Custom account type")}>
+            <input
+              name="custom_type"
+              required
+              maxLength={50}
+              defaultValue={account?.type}
+            />
+          </Field>
+        )}
+        <Field label={tr("Opening balance (EUR)")}>
           <input
             name="opening_balance"
             type="number"
@@ -241,11 +264,12 @@ export function AccountForm({
           />
         </Field>
         <p className="muted text-sm">
-          The opening balance is your starting point, before recorded
-          transactions. Changing it adjusts the current balance.
+          {tr(
+            "The opening balance is your starting point, before recorded transactions. Changing it adjusts the current balance.",
+          )}
         </p>
         <button disabled={save.isPending} className="button primary">
-          Save account
+          {tr("Save account")}
         </button>
       </form>
     </Modal>
@@ -259,6 +283,7 @@ export function CategoryForm({
   category?: Category;
   close: () => void;
 }) {
+  useLanguage();
   const client = useQueryClient();
   const save = useMutation({
     mutationFn: (body: unknown) =>
@@ -274,34 +299,37 @@ export function CategoryForm({
   });
   return (
     <Modal
-      title={category ? "Edit category" : "Create a category"}
+      title={category ? tr("Edit category") : tr("Create a category")}
       onClose={close}
     >
       <form
         className="form-grid"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate(Object.fromEntries(new FormData(e.currentTarget)));
+          const body = Object.fromEntries(new FormData(e.currentTarget));
+          if (category && body.name === categoryName(category))
+            body.name = category.name;
+          save.mutate(body);
         }}
       >
         <ErrorBox error={save.error} />
-        <Field label="Category name">
+        <Field label={tr("Category name")}>
           <input
             name="name"
             required
             maxLength={100}
             autoFocus
-            defaultValue={category?.name}
+            defaultValue={categoryName(category)}
           />
         </Field>
-        <Field label="Type">
+        <Field label={tr("Type")}>
           <select name="kind" defaultValue={category?.kind || "expense"}>
-            <option value="expense">Expense</option>
-            <option value="income">Income</option>
+            <option value="expense">{tr("Expense")}</option>
+            <option value="income">{tr("Income")}</option>
           </select>
         </Field>
         <button disabled={save.isPending} className="button primary">
-          Save category
+          {tr("Save category")}
         </button>
       </form>
     </Modal>
@@ -323,6 +351,7 @@ export function ImportForm({
   categories: Category[];
   close: () => void;
 }) {
+  useLanguage();
   const client = useQueryClient();
   const [csv, setCsv] = useState("");
   const [fileError, setFileError] = useState("");
@@ -344,7 +373,7 @@ export function ImportForm({
     },
   });
   return (
-    <Modal title="Import transactions" onClose={close}>
+    <Modal title={tr("Import transactions")} onClose={close}>
       <form
         className="form-grid"
         onChange={() => {
@@ -370,97 +399,105 @@ export function ImportForm({
           run.mutate({ body, commit: false });
         }}
       >
-        <ErrorBox
-          error={run.error || (fileError ? new Error(fileError) : null)}
-        />
-        <p className="muted">
-          One account and category per import. Use positive amounts and
-          YYYY-MM-DD dates. Maximum 1,000 rows / 1 MB.
-        </p>
-        <Field label="CSV file">
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            required
-            onChange={async (e) => {
-              const file = e.target.files?.[0];
-              if (file && file.size <= 1_000_000) {
-                setCsv(await file.text());
-                setFileError("");
-              } else {
-                setCsv("");
-                setFileError("Select a CSV smaller than 1 MB.");
-              }
-            }}
+        <fieldset disabled={run.isPending} className="import-fields">
+          <ErrorBox
+            error={run.error || (fileError ? new Error(fileError) : null)}
           />
-        </Field>
-        <div className="form-pair">
-          <Field label="Account">
-            <select name="account_id" required>
-              {accounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+          <p className="muted">
+            {tr(
+              "One account and category per import. Use positive amounts and YYYY-MM-DD dates. Maximum 1,000 rows / 1 MB.",
+            )}
+          </p>
+          <Field label={tr("CSV file")}>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              required
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file && file.size <= 1_000_000) {
+                  setCsv(await file.text());
+                  setFileError("");
+                } else {
+                  setCsv("");
+                  setFileError("Select a CSV smaller than 1 MB.");
+                }
+              }}
+            />
           </Field>
-          <Field label="Type">
-            <select value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="expense">Expense</option>
-              <option value="income">Income</option>
-            </select>
-          </Field>
-        </div>
-        <Field label="Category">
-          <select name="category_id" key={kind} required>
-            {categories
-              .filter((c) => c.kind === kind)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-          </select>
-        </Field>
-        <p className="text-sm">
-          Enter the exact column names from your CSV header:
-        </p>
-        <div className="form-pair">
-          {["date", "amount", "description"].map((key) => (
-            <Field key={key} label={`${key} column`}>
-              <input name={key} defaultValue={key} required />
+          <div className="form-pair">
+            <Field label={tr("Account")}>
+              <select name="account_id" required>
+                {accounts.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
             </Field>
-          ))}
-        </div>
-        <label className="checkbox">
-          <input type="checkbox" name="skip" defaultChecked /> Skip likely
-          duplicates
-        </label>
-        <button className="button secondary" disabled={!csv || run.isPending}>
-          Preview import
-        </button>
+            <Field label={tr("Type")}>
+              <select value={kind} onChange={(e) => setKind(e.target.value)}>
+                <option value="expense">{tr("Expense")}</option>
+                <option value="income">{tr("Income")}</option>
+              </select>
+            </Field>
+          </div>
+          <Field label={tr("Category")}>
+            <select name="category_id" key={kind} required>
+              {categories
+                .filter((c) => c.kind === kind)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {categoryName(c)}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <p className="text-sm">
+            {tr("Enter the exact column names from your CSV header:")}
+          </p>
+          <div className="form-pair">
+            {["date", "amount", "description"].map((key) => (
+              <Field key={key} label={tr(`${key} column`)}>
+                <input name={key} defaultValue={key} required />
+              </Field>
+            ))}
+          </div>
+          <label className="checkbox">
+            <input type="checkbox" name="skip" defaultChecked />
+            {tr("Skip likely duplicates")}
+          </label>
+          <button className="button secondary" disabled={!csv || run.isPending}>
+            {tr("Preview import")}
+          </button>
+        </fieldset>
       </form>
       {result && (
         <div className="import-results">
           <p role="status">
-            {done ? `${result.imported} imported · ` : ""}
-            {result.failed} invalid · {result.duplicates} duplicates
+            {done
+              ? tr("{count} imported", { count: result.imported }) + " · "
+              : ""}
+            {tr("{failed} invalid · {duplicates} duplicates", {
+              failed: result.failed,
+              duplicates: result.duplicates,
+            })}
           </p>
           <div className="import-preview">
             <table>
               <thead>
                 <tr>
-                  <th>Row</th>
-                  <th>Description</th>
-                  <th>Status</th>
+                  <th>{tr("Row")}</th>
+                  <th>{tr("Description")}</th>
+                  <th>{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody>
                 {result.rows.map((r) => (
                   <tr key={r.row}>
                     <td>{r.row}</td>
-                    <td>{r.description || r.error}</td>
-                    <td>{r.status}</td>
+                    <td>{r.description || tr(r.error || "")}</td>
+                    <td>{tr(r.status)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -472,7 +509,7 @@ export function ImportForm({
               disabled={run.isPending}
               onClick={() => run.mutate({ body: payload, commit: true })}
             >
-              Import valid rows
+              {tr("Import valid rows")}
             </button>
           )}
         </div>

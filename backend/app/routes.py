@@ -121,7 +121,7 @@ def delete_account(record_id: int, user=Depends(auth.current_user), db=Depends(g
 @router.get("/categories")
 def categories(user=Depends(auth.current_user), db=Depends(get_db)):
     return [
-        {"id": c.id, "name": c.name, "kind": c.kind}
+        {"id": c.id, "name": c.name, "kind": c.kind, "system_key": c.system_key}
         for c in db.scalars(select(Category).where(Category.user_id == user.id).order_by(Category.name))
     ]
 
@@ -142,6 +142,8 @@ def edit_category(record_id: int, data: CategoryIn, user=Depends(auth.current_us
         or db.scalar(select(Budget.id).where(Budget.category_id == record_id).limit(1))
     ):
         raise HTTPException(409, "Cannot change the type of a category in use")
+    if record.name != data.name or record.kind != data.kind:
+        record.system_key = None
     record.name, record.kind = data.name, data.kind
     db.commit()
     return {"id": record.id}

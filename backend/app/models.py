@@ -55,6 +55,7 @@ class Category(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str] = mapped_column(String(100))
     kind: Mapped[str] = mapped_column(String(10))
+    system_key: Mapped[str | None] = mapped_column(String(100))
     __table_args__ = (UniqueConstraint("user_id", "name"), CheckConstraint("kind IN ('income','expense')"))
 
 

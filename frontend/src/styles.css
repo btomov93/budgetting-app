@@ -2,6 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.language-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  background: transparent;
+  padding: 5px;
+  border-radius: 6px;
+  min-width: 36px;
+  min-height: 32px;
+}
+.language-switch button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--soft);
+}
+.language-switch button:hover {
+  background: var(--soft);
+}
+.language-switch svg {
+  width: 24px;
+  height: 16px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #00000015;
+}
+.auth-language {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  z-index: 2;
+}
+.import-fields {
+  display: contents;
+}
+@media (max-width: 700px) {
+  .topbar .actions {
+    gap: 5px;
+  }
+  .topbar .breadcrumb {
+    max-width: 115px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar .avatar.small {
+    display: none;
+  }
+  .sidebar:not(.open) {
+    visibility: hidden;
+  }
+  .auth-language {
+    right: 16px;
+    top: 27px;
+  }
+}
+
 :root {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: #263a33;

@@ -5,7 +5,12 @@ export type Account = {
   opening_balance: string;
   balance: string;
 };
-export type Category = { id: number; name: string; kind: "income" | "expense" };
+export type Category = {
+  id: number;
+  name: string;
+  kind: "income" | "expense";
+  system_key?: string | null;
+};
 export type Transaction = {
   id: number;
   account_id: number;
@@ -31,7 +36,7 @@ export type Report = {
   savings: string;
   savings_rate: string;
   months: { month: string; income: string; expense: string }[];
-  categories: { name: string; amount: string }[];
+  categories: { name: string; amount: string; system_key?: string | null }[];
   previous?: Report;
   budgets?: Budget[];
 };
