@@ -41,3 +41,25 @@
       until: node_ready.rc == 0
       retries: 3
       delay: 10
+
+
+    - name: Install Bash completion
+      ansible.builtin.apt:
+        name: bash-completion
+        state: present
+        update_cache: true
+
+    - name: Configure kubectl shortcut and completion for ubuntu
+      ansible.builtin.blockinfile:
+        path: /home/ubuntu/.bashrc
+        marker: "# {mark} ANSIBLE KUBECTL CONFIG"
+        block: |
+          source /usr/share/bash-completion/bash_completion
+
+          kubectl() {
+            sudo /usr/local/bin/k3s kubectl "$@"
+          }
+
+          alias k=kubectl
+          source <(kubectl completion bash)
+          complete -o default -F __start_kubectl k

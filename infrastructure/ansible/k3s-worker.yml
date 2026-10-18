@@ -26,7 +26,7 @@
       environment:
         INSTALL_K3S_VERSION: "v1.36.5+k3s1"
         INSTALL_K3S_EXEC: "agent --node-ip {{ ansible_host }}"
-        K3S_URL: "https://192.168.0.65:6443"
+        K3S_URL: "https://192.168.0.54:6443"
         K3S_TOKEN: "{{ k3s_join_token.content | b64decode | trim }}"
       no_log: true
 

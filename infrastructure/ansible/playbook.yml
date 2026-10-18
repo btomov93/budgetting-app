@@ -1,6 +1,6 @@
 ---
 - name: Configure Ubuntu Homelab VM
-  hosts: ubuntu_test:k3s
+  hosts: homelab
   become: true
 
   tasks:

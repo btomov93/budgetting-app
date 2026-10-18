@@ -1,0 +1,62 @@
+---
+- name: Install PostgreSQL on the database VM
+  hosts: database
+  become: true
+
+  tasks:
+    - name: Install PostgreSQL and Python database driver
+      ansible.builtin.apt:
+        name:
+          - postgresql-16
+          - postgresql-client-16
+          - python3-psycopg2
+          - acl
+        state: present
+        update_cache: true
+
+    - name: Start PostgreSQL and enable it on boot
+      ansible.builtin.systemd_service:
+        name: postgresql@16-main
+        enabled: true
+        state: started
+    - name: Create the budgeting login role
+      become_user: postgres
+      community.postgresql.postgresql_user:
+        name: budget
+        password: "{{ vault_budget_db_password }}"
+        role_attr_flags: LOGIN,NOSUPERUSER,NOCREATEDB,NOCREATEROLE,NOREPLICATION
+        state: present
+      environment:
+        PGOPTIONS: "-c password_encryption=scram-sha-256"
+      no_log: true
+
+    - name: Create the budgeting database
+      become_user: postgres
+      community.postgresql.postgresql_db:
+        name: budget
+        owner: budget
+        state: present
+
+    - name: Listen on localhost and the database LAN address
+      ansible.builtin.lineinfile:
+        path: /etc/postgresql/16/main/postgresql.conf
+        regexp: '^#?\s*listen_addresses\s*='
+        line: "listen_addresses = 'localhost,192.168.0.115'"
+        backup: true
+      notify: Restart PostgreSQL
+
+    - name: Allow encrypted budgeting connections from Kubernetes nodes
+      ansible.builtin.blockinfile:
+        path: /etc/postgresql/16/main/pg_hba.conf
+        marker: "# {mark} ANSIBLE BUDGET K3S ACCESS"
+        block: |
+          hostssl budget budget 192.168.0.54/32 scram-sha-256
+          hostssl budget budget 192.168.0.250/32 scram-sha-256
+        backup: true
+      notify: Restart PostgreSQL
+
+  handlers:
+    - name: Restart PostgreSQL
+      ansible.builtin.systemd_service:
+        name: postgresql@16-main
+        state: restarted
