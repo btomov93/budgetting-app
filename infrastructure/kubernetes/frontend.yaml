@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: budget-frontend
+  namespace: budget
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: budget-frontend
+  template:
+    metadata:
+      labels:
+        app: budget-frontend
+    spec:
+      imagePullSecrets:
+        - name: ghcr-credentials
+      containers:
+        - name: frontend
+          image: ghcr.io/btomov93/budget-frontend:0.1.0
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: budget-frontend
+  namespace: budget
+spec:
+  selector:
+    app: budget-frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: budget
+  namespace: budget
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: b2mov-finances.home
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: budget-frontend
+                port:
+                  number: 80

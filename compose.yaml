@@ -1,0 +1,54 @@
+name: budget-local
+
+services:
+  database:
+    image: postgres:16
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    networks:
+      default:
+        aliases:
+          - budget-db-dev
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "budget", "-d", "budget"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: budget-backend:0.1
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://budget@database:5432/budget
+      PGPASSWORD: "${BUDGET_DEV_PASSWORD:?Set BUDGET_DEV_PASSWORD first}"
+      ALLOWED_ORIGIN: http://localhost:5173
+    networks:
+      default:
+        aliases:
+          - budget-backend-test
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    image: budget-frontend:0.1
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  database-data:
+    external: true
+    name: 3c675277541aaa62577e0003187725d1c9a034dc1b03d822213ea1dfe9462ff3

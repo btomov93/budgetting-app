@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: budget-migrate-0-1-0
+  namespace: budget
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: ghcr-credentials
+      containers:
+        - name: migrate
+          image: ghcr.io/btomov93/budget-backend:0.1.0
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://budget@192.168.0.115:5432/budget?sslmode=require&connect_timeout=10"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: budget-database
+                  key: PGPASSWORD
