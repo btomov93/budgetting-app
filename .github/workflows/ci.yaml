@@ -90,3 +90,45 @@ jobs:
 
       - name: Build frontend
         run: pnpm build
+  publish:
+    name: Publish ${{ matrix.component }}
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        component: [backend, frontend]
+
+    env:
+      IMAGE: ghcr.io/btomov93/budget-${{ matrix.component }}
+      TAG: sha-${{ github.sha }}
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" |
+            docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:$TAG" \
+            "./${{ matrix.component }}"
+
+      - name: Push image
+        run: docker push "$IMAGE:$TAG"
