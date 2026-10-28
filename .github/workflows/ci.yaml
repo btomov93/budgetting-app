@@ -14,7 +14,20 @@ jobs:
     name: Backend checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: budget_test
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: budget_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U budget_test -d budget_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
     defaults:
       run:
         working-directory: backend
@@ -37,6 +50,10 @@ jobs:
         run: python -m ruff check .
 
       - name: Run backend tests
+        run: python -m pytest -q
+      - name: Run backend tests against PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://budget_test:ci_test_password@localhost:5432/budget_test
         run: python -m pytest -q
   frontend:
     name: Frontend checks
