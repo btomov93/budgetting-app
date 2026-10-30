@@ -5,3 +5,9 @@ resources:
   - backend.yaml
   - frontend.yaml
   - migrate.yaml
+
+images:
+  - name: ghcr.io/btomov93/budget-backend
+    newTag: "0.1.0"
+  - name: ghcr.io/btomov93/budget-frontend
+    newTag: "0.1.0"
