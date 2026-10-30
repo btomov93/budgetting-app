@@ -17,7 +17,7 @@ spec:
         - name: ghcr-credentials
       containers:
         - name: backend
-          image: ghcr.io/btomov93/budget-backend:sha-d422ad280e9672047ff7486cb2b44feb992c7a81
+          image: ghcr.io/btomov93/budget-backend:0.1.0
           ports:
             - name: http
               containerPort: 8000
