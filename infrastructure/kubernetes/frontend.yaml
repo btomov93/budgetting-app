@@ -12,6 +12,8 @@ spec:
     metadata:
       labels:
         app: budget-frontend
+      annotations:
+        homelab.b2mov/rollout-test: "1"
     spec:
       imagePullSecrets:
         - name: ghcr-credentials
