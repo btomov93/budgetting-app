@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore:
+    - "infrastructure/**"
   pull_request:
   workflow_dispatch:
 
@@ -132,3 +134,60 @@ jobs:
 
       - name: Push image
         run: docker push "$IMAGE:$TAG"
+  propose-release:
+    name: Propose release
+    needs: [publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+      pull-requests: write
+
+    env:
+      RELEASE_TAG: sha-${{ github.sha }}
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Update release tags
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          path = Path("infrastructure/kubernetes/kustomization.yaml")
+          content = path.read_text()
+          updated, count = re.subn(
+              r"(?m)^(\s+newTag:)[^\n]*$",
+              lambda match: f'{match[1]} "{os.environ["RELEASE_TAG"]}"',
+              content,
+          )
+          if count != 2:
+              raise SystemExit(f"Expected 2 image tags, found {count}")
+          path.write_text(updated)
+          PY
+
+      - name: Open release pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          add-paths: infrastructure/kubernetes/kustomization.yaml
+          branch: codex/release-${{ github.sha }}
+          base: main
+          commit-message: "Release images from ${{ github.sha }}"
+          title: "Release images from ${{ github.sha }}"
+          body: |
+            Both image-publishing jobs succeeded for commit ${{ github.sha }}.
+
+            Updates backend and frontend release tags in Kustomize.
+            The backend tag also controls the migration Job.
+
+            Review the diff and CI results before merging.
+            Deployment still requires a full manual Argo CD sync.
