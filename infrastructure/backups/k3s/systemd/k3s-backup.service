@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up K3s SQLite datastore to TrueNAS
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/mnt/k3s-backups
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/k3s-backup
+TimeoutStartSec=15min

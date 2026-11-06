@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily K3s backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=k3s-backup.service
+
+[Install]
+WantedBy=timers.target
