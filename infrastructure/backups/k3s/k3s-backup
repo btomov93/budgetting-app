@@ -1,0 +1,75 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+
+exec 9>/run/lock/k3s-backup.lock
+flock -n 9 || {
+    echo "ERROR: Another backup is running." >&2
+    exit 1
+}
+
+NAS_DIR="/mnt/k3s-backups"
+EXPECTED_SHARE="//192.168.0.10/k3s-backups"
+LOCAL_DIR="/var/backups/k3s"
+
+if [[ "$(findmnt -rn --mountpoint "$NAS_DIR" -o SOURCE)" != "$EXPECTED_SHARE" ]]; then
+    echo "ERROR: Expected TrueNAS share is not mounted." >&2
+    exit 1
+fi
+
+systemctl is-active --quiet k3s || {
+    echo "ERROR: K3s must be running before backup." >&2
+    exit 1
+}
+
+install -d -m 700 "$LOCAL_DIR"
+
+NAME="k3s-$(date -u +%Y%m%dT%H%M%S)-$$.tar.gz"
+ARCHIVE="$LOCAL_DIR/$NAME"
+PARTIAL="${ARCHIVE}.partial"
+NAS_PARTIAL="$NAS_DIR/${NAME}.partial"
+RESTART_REQUIRED=0
+
+cleanup() {
+    result=$?
+    trap - EXIT
+    if (( RESTART_REQUIRED )); then
+        systemctl start k3s || result=1
+    fi
+    rm -f -- "$PARTIAL" "$NAS_PARTIAL"
+    exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+RESTART_REQUIRED=1
+systemctl stop k3s
+
+tar -czf "$PARTIAL" -C / \
+    var/lib/rancher/k3s/server/db \
+    var/lib/rancher/k3s/server/token \
+    etc/rancher/k3s \
+    etc/systemd/system/k3s.service \
+    etc/systemd/system/k3s.service.env
+
+systemctl start k3s
+systemctl is-active --quiet k3s
+RESTART_REQUIRED=0
+
+tar -tzf "$PARTIAL" >/dev/null
+mv -- "$PARTIAL" "$ARCHIVE"
+
+cp -- "$ARCHIVE" "$NAS_PARTIAL"
+cmp -- "$ARCHIVE" "$NAS_PARTIAL"
+mv -- "$NAS_PARTIAL" "$NAS_DIR/$NAME"
+
+echo "Backup verified: $NAS_DIR/$NAME"
+
+# Delete completed archives older than 30 days after a successful backup.
+for DIR in "$LOCAL_DIR" "$NAS_DIR"; do
+    find "$DIR" -maxdepth 1 -type f \
+        -name 'k3s-*.tar.gz' \
+        -mmin +43200 \
+        -print -delete
+done
