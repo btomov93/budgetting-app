@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily budgeting database backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+RandomizedDelaySec=5min
+Unit=budget-db-backup.service
+
+[Install]
+WantedBy=timers.target
