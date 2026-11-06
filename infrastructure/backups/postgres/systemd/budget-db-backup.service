@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up budgeting PostgreSQL database to TrueNAS
+Wants=network-online.target
+After=network-online.target postgresql.service
+RequiresMountsFor=/mnt/budget-db-backups
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/budget-db-backup
+TimeoutStartSec=15min
