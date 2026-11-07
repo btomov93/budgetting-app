@@ -108,7 +108,7 @@ sudo k3s kubectl get nodes
 - Manual script execution and NAS byte comparison passed.
 - Systemd service execution passed.
 - K3s restarted and both nodes returned Ready.
-- Timer enabled; first timer-triggered execution not yet observed.
+- On 7 November 2026, the timer triggered at 19:18:40 UTC and the service verified the TrueNAS archive at 19:18:51 UTC.
 - Retention syntax checked; aged-file deletion not yet exercised.
 - Earlier manual archive passed SQLite integrity checking.
 - Full cluster restoration remains untested.

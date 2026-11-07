@@ -95,7 +95,7 @@ In Grafana → Explore, select the Loki data source:
 - Backend logs visible in Grafana.
 - Historical logs remained accessible after Loki Pod replacement.
 
-Full cluster reboot and retention expiry have not yet been tested for logging.
+After startup on 7 November 2026, Loki and Alloy returned Ready, Loki’s volume remained bound, and Grafana returned backend logs from before and after the reboot. Log retention expiry remains untested.
 
 
 ## Grafana database recovery
