@@ -96,3 +96,20 @@ In Grafana → Explore, select the Loki data source:
 - Historical logs remained accessible after Loki Pod replacement.
 
 Full cluster reboot and retention expiry have not yet been tested for logging.
+
+
+## Grafana database recovery
+
+On 7 November 2026, we used SQLite's `.backup` command on
+k3s-worker-01 to copy `grafana.db` while Grafana was running.
+The backup passed `PRAGMA integrity_check`.
+
+A manual copy is stored in the `grafana/` directory of the
+TrueNAS `k3s-backups` share. Its SHA-256 checksum matched the
+worker copy. A fresh download passed the SQLite integrity check
+and contained three data sources and zero saved dashboards.
+
+This backup covers the Grafana database only. Keep copies
+private. The remaining volume files, Prometheus metrics,
+Alertmanager state and Loki logs are outside its scope.
+Recurring Grafana backups and a full restore remain unverified.
