@@ -28,8 +28,6 @@ export function setLanguage(next: Language) {
     /* Preference still works for this session. */
   }
   document.documentElement.lang = next;
-  document.title =
-    next === "bg" ? "Hearth · Лични финанси" : "Hearth · Personal finance";
   listeners.forEach((listener) => listener());
 }
 export function useLanguage() {
@@ -103,10 +101,6 @@ export function LanguageEffects() {
   const selected = useLanguage();
   useEffect(() => {
     document.documentElement.lang = selected;
-    document.title =
-      selected === "bg"
-        ? "Hearth · Лични финанси"
-        : "Hearth · Personal finance";
     const clear = (event: Event) => {
       const field = event.target;
       if (

@@ -259,21 +259,14 @@ strong {
   display: flex;
   align-items: center;
   font-weight: 700;
-  font-size: 30px;
-  letter-spacing: -1.5px;
+  gap: 9px;
+  font-size: 20px;
+  letter-spacing: -0.5px;
   color: #284d3d;
   line-height: 1;
 }
-.brand > span:first-child {
-  display: inline-flex;
-  background: #e8efe6;
-  color: #3b7051;
-  padding: 7px;
-  border-radius: 10px;
-  margin-right: 10px;
-}
-.brand-dot {
-  color: #66926c;
+.brand > img {
+  flex: none;
 }
 .workspace-label {
   font-size: 9px;
@@ -1124,10 +1117,6 @@ dialog::backdrop {
 }
 .dark .auth-story h1 {
   color: #d2e5d3;
-}
-.dark .brand > span:first-child {
-  background: #2c4330;
-  color: #afcba9;
 }
 .dark .balance-card {
   background: #235b47;

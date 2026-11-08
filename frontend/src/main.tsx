@@ -69,10 +69,7 @@ function SignIn() {
       </div>
       <div className="auth-story">
         <div className="brand">
-          <span>
-            <Sprout size={26} />
-          </span>
-          hearth<span className="brand-dot">.</span>
+          <BrandContent />
         </div>
         <div>
           <span className="eyebrow">
@@ -329,14 +326,19 @@ function App() {
     </div>
   );
 }
+function BrandContent() {
+  return (
+    <>
+      <img src="/b2mov-finance-icon.png" width={36} height={36} alt="" />
+      b2mov-finance
+    </>
+  );
+}
+
 function LinkBrand() {
-  useLanguage();
   return (
     <a className="brand" href="/">
-      <span>
-        <Sprout size={25} />
-      </span>
-      hearth<span className="brand-dot">.</span>
+      <BrandContent />
     </a>
   );
 }
