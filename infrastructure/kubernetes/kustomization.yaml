@@ -8,6 +8,6 @@ resources:
 
 images:
   - name: ghcr.io/btomov93/budget-backend
-    newTag: "sha-71665f5408c69a66dffcba9b8027e920c4a322fa"
+    newTag: "sha-a694a5b1c737de668fefefb08873e12a408bf967"
   - name: ghcr.io/btomov93/budget-frontend
-    newTag: "sha-71665f5408c69a66dffcba9b8027e920c4a322fa"
+    newTag: "sha-a694a5b1c737de668fefefb08873e12a408bf967"
