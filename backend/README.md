@@ -19,7 +19,9 @@ alembic upgrade head
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-The first user can register through the frontend. For additional local accounts when registration is disabled: `python -m app.create_user`.
+Users can register through the frontend with a unique username (3–80 letters, digits, `_`, `.`, or `-`) and a password of 12–128 characters. Each account starts with its own default categories and empty accounts, transactions, and budgets. Usernames are case-insensitive. Existing accounts and financial data need no migration for multiple users.
+
+Registration is enabled by default. Existing installations that explicitly set `REGISTRATION_ENABLED=false` must change it to `true` in the API environment and restart the API to allow sign-ups. To close registration after the first user, set it to `false`. You can still create accounts locally with `python -m app.create_user`.
 
 Tests and lint:
 
