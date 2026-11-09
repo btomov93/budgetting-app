@@ -60,7 +60,14 @@ function SignIn() {
   const submit = useMutation({
     mutationFn: (data: unknown) =>
       api(register ? "/auth/register" : "/auth/login", "POST", data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me"] }),
+    onSuccess: async () => {
+      // A new session must never reuse the previous user's financial data.
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "me",
+      });
+      await queryClient.resetQueries({ queryKey: ["me"] });
+    },
   });
   return (
     <div className="auth-page">

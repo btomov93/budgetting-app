@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://budget@localhost:5432/budget"
     allowed_origin: str = "http://localhost:5173"
     cookie_secure: bool = False
-    registration_enabled: bool = False
+    registration_enabled: bool = True
     session_hours: int = 168
     currency: str = "EUR"
     display_timezone: str = "Europe/Sofia"

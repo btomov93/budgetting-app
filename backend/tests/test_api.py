@@ -57,6 +57,65 @@ def test_registration_can_be_disabled(clients):
     )
 
 
+def test_multiple_users_have_independent_budgets_and_sessions(setup):
+    client, other, account, _, expense, _ = setup
+    month = "2026-10-01"
+    client.post("/api/transactions", json=transaction(account, expense)).raise_for_status()
+    budget = client.post("/api/budgets", json={"month": month, "category_id": expense, "amount": "150.00"})
+    assert budget.status_code == 201
+    assert other.get(f"/api/budgets?month={month}").json() == []
+    assert other.delete(f"/api/budgets/{budget.json()['id']}").status_code == 404
+    other_expense = next(c["id"] for c in other.get("/api/categories").json() if c["kind"] == "expense")
+    assert other_expense != expense
+    assert (
+        other.post(
+            "/api/budgets", json={"month": month, "category_id": other_expense, "amount": "300.00"}
+        ).status_code
+        == 201
+    )
+    assert client.get(f"/api/budgets?month={month}").json()[0]["amount"] == "150.00"
+    assert other.get(f"/api/budgets?month={month}").json()[0]["amount"] == "300.00"
+
+    # Signing into another account replaces the session and changes its data scope.
+    old_session = client.cookies["session"]
+    assert (
+        client.post(
+            "/api/auth/login", json={"username": "PERSON1", "password": "strong test password"}
+        ).status_code
+        == 200
+    )
+    client.headers["x-csrf-token"] = client.cookies["csrf"]
+    assert client.cookies["session"] != old_session
+    assert client.get("/api/auth/me").json()["username"] == "person1"
+    assert client.get("/api/accounts").json() == []
+    assert client.get("/api/transactions").json()["total"] == 0
+    assert client.get(f"/api/budgets?month={month}").json()[0]["amount"] == "300.00"
+    db = next(app.dependency_overrides[get_db]())
+    assert db.get(Session, digest(old_session)) is None
+    db.close()
+
+
+def test_registration_remains_available_and_rejects_duplicate_usernames(clients):
+    client, _ = clients
+    assert client.get("/api/auth/csrf").json()["registration_enabled"] is True
+    assert (
+        client.post(
+            "/api/auth/register", json={"username": "PERSON0", "password": "another strong password"}
+        ).status_code
+        == 409
+    )
+    assert (
+        client.post(
+            "/api/auth/register", json={"username": "third", "password": "another strong password"}
+        ).status_code
+        == 201
+    )
+    client.headers["x-csrf-token"] = client.cookies["csrf"]
+    assert client.get("/api/auth/me").json()["username"] == "third"
+    assert client.get("/api/accounts").json() == []
+    assert len(client.get("/api/categories").json()) == 13
+
+
 def test_session_expiration(clients):
     client, _ = clients
     db = next(app.dependency_overrides[get_db]())
