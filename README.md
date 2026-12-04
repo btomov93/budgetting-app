@@ -1,5 +1,7 @@
 # Hearth — personal budgeting
 
+![Hearth homelab architecture](docs/architecture/hearth-architecture-refined.png)
+
 A personal budgeting application built with React, TypeScript, Vite, Tailwind CSS, FastAPI, SQLAlchemy, Alembic, and PostgreSQL. The interface supports English and Bulgarian, with a flag switch and light/dark mode.
 
 ## Local development
